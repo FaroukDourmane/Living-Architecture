@@ -9,7 +9,7 @@
 | 5. Change impact | Started: uncommitted changes and "What if this changes?". Missing: comparing two commits or branches |
 | 6. Runtime | Not started. Nothing on the map comes from a running program |
 
-Also missing: an installer. The program runs from this folder.
+There is an installer for Windows, unsigned. Missing: a signature, updates from inside the program, and installers for macOS and Linux.
 
 ## Known limits of the analysis
 

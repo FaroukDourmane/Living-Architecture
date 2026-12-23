@@ -17,6 +17,17 @@ The window reopens the last repository. The name at the top left opens another o
 
 Build the interface before the program: its files are placed inside the program when it is compiled.
 
+## Install it
+
+```powershell
+cd ui; npm install; cd ..
+ui/node_modules/.bin/tauri build
+```
+
+The Windows installer lands in `target/release/bundle/nsis`. It installs for the current user, without administrator rights. It is not signed, so Windows may warn before it runs. Git must be installed on the computer.
+
+The installed program keeps its data in `%LOCALAPPDATA%\LivingArchitecture`: records and flows in `knowledge`, the cache in `data`. Removing the program leaves them. A program run from the sources uses this folder instead, so the two do not share records.
+
 ## Use it
 
 - **Map**: click a component for its details, double-click to go inside. A solid line was found in the code. A dashed line is inferred from a name or a pattern.

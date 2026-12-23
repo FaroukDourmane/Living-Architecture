@@ -3,12 +3,23 @@
   "productName": "Living Architecture",
   "version": "0.1.0",
   "identifier": "dev.living-architecture.app",
-  "build": { "frontendDist": "../../ui/dist" },
+  "build": {
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../../ui" },
+    "frontendDist": "../../ui/dist"
+  },
   "app": {
     "windows": [{ "title": "Living Architecture", "width": 1440, "height": 900, "minWidth": 960, "minHeight": 600 }],
     "security": {
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; script-src 'self'"
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "Farouk Dourmane",
+    "copyright": "MIT License",
+    "shortDescription": "A live map of a Git repository",
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
 }
