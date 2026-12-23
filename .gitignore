@@ -1,0 +1,9 @@
+/target
+node_modules
+/ui/dist
+/data
+/crates/la-desktop/gen
+*.log
+# Records about private projects stay on this computer.
+/knowledge/*
+!/knowledge/README.md

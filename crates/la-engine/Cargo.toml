@@ -1,0 +1,24 @@
+[package]
+name = "la-engine"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+la-graph.workspace = true
+la-git.workspace = true
+la-analysis.workspace = true
+la-store.workspace = true
+la-knowledge.workspace = true
+thiserror.workspace = true
+rayon = "1"
+blake3 = "1"
+notify = "8"
+
+[dev-dependencies]
+tempfile = "3"

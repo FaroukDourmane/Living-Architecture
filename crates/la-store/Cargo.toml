@@ -1,0 +1,15 @@
+[package]
+name = "la-store"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+
+serde_json.workspace = true
+la-analysis.workspace = true
+thiserror.workspace = true
+rusqlite = { version = "0.40", features = ["bundled"] }
