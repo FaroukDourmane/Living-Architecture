@@ -46,3 +46,7 @@ In `ui/`, `npm test` checks the drawing geometry and names, and `npm run build` 
 
 - [How it works](docs/architecture.md)
 - [Phases, and what is missing](docs/roadmap.md)
+
+## License
+
+[MIT](LICENSE)
