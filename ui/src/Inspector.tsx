@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
-import type { Commit, Inspection, KnowledgeRecord, Neighbour, SourceExcerpt } from "./types";
-import { count, EDGE_LABEL, KIND_LABEL, RECORD_LABEL, RULE_LABEL, shortId, tone, when } from "./words";
+import { RecordCard, type RecordTools } from "./RecordCard";
+import type { Commit, Inspection, Neighbour, SourceExcerpt } from "./types";
+import { count, EDGE_LABEL, KIND_LABEL, RULE_LABEL, shortId, tone, when } from "./words";
 
 interface Props {
   id: string;
@@ -11,13 +12,16 @@ interface Props {
   onTrace: (id: string) => void;
   onImpact: (id: string) => void;
   onError: (message: string) => void;
+  tools: RecordTools;
+  /** Starts a record about this component, with a quote from its code if there is one. */
+  onWrite: (source?: { file: string; quote: string }) => void;
 }
 
 type Tab = "about" | "links" | "rules" | "code" | "history";
 const TABS: [Tab, string][] = [["about", "About"], ["links", "Links"], ["rules", "Rules"], ["code", "Code"], ["history", "History"]];
 const TRACEABLE = ["function", "api_endpoint", "component", "job"];
 
-export function Inspector({ id, version, onGo, onFlow, onTrace, onImpact, onError }: Props) {
+export function Inspector({ id, version, onGo, onFlow, onTrace, onImpact, onError, tools, onWrite }: Props) {
   const [data, setData] = useState<Inspection | null>(null);
   const [gone, setGone] = useState(false);
   const [tab, setTab] = useState<Tab>("about");
@@ -61,8 +65,14 @@ export function Inspector({ id, version, onGo, onFlow, onTrace, onImpact, onErro
             <Links title="Used by" list={data.incoming} total={data.incoming_total} empty="Nothing the analysis can see uses this." onGo={onGo} onOpen={open} />
           </>
         )}
-        {tab === "rules" && (data.records.length ? data.records.map((r) => <RecordCard key={r.id} record={r} onGo={onGo} onOpen={open} />) : <p className="quiet">No decision or rule is recorded for this component yet.</p>)}
-        {tab === "code" && <Code key={id} data={data} onOpen={open} />}
+        {tab === "rules" && (
+          <>
+            {data.records.map((r) => <RecordCard key={r.id} record={r} tools={tools} onGo={onGo} onOpen={open} />)}
+            {!data.records.length && <p className="quiet">No decision or rule is recorded for this component yet.</p>}
+            <button className="write" disabled={tools.locked} onClick={() => onWrite()}>Write a record about this</button>
+          </>
+        )}
+        {tab === "code" && <Code key={id} data={data} onOpen={open} onQuote={onWrite} locked={tools.locked} />}
         {tab === "history" && <History id={id} version={version} />}
       </div>
     </div>
@@ -122,32 +132,8 @@ function Links(props: { title: string; list: Neighbour[]; total: number; empty: 
   );
 }
 
-export function RecordCard({ record, onGo, onOpen }: { record: KnowledgeRecord; onGo: (id: string) => void; onOpen: (path: string, line: number | null) => void }) {
-  const outdated = record.sources.some((s) => s.line === null);
-  return (
-    <article className="record">
-      <p className="kind">
-        {RECORD_LABEL[record.kind]}
-        <span className={`status ${record.status}`}>{record.status === "confirmed" ? "Confirmed" : "Suggested, not confirmed"}</span>
-        {outdated && <span className="status stale">Source changed</span>}
-      </p>
-      <h3>{record.title}</h3>
-      <p>{record.statement}</p>
-      {record.reason && <p><strong>Why: </strong>{record.reason}</p>}
-      {record.alternatives.length > 0 && <p><strong>Also considered: </strong>{record.alternatives.join("; ")}</p>}
-      {record.sources.map((s) => (
-        <button key={s.quote} className="evidence" onClick={() => onOpen(s.file, s.line)}>
-          <span className="mono">{s.file}{s.line ? `:${s.line}` : ""}</span>
-          {s.line ? `“${s.quote}”` : "The quoted text is no longer in this file."}
-        </button>
-      ))}
-      <div className="chips">{record.affects.filter((a) => !record.broken_links.includes(a)).map((a) => <button key={a} onClick={() => onGo(a)}>{shortId(a)}</button>)}</div>
-      {record.broken_links.length > 0 && <p className="warning">No longer in the code: {record.broken_links.map(shortId).join(", ")}</p>}
-    </article>
-  );
-}
-
-function Code({ data, onOpen }: { data: Inspection; onOpen: (path: string, line: number | null) => void }) {
+function Code({ data, onOpen, onQuote, locked }: { data: Inspection; locked: boolean; onOpen: (path: string, line: number | null) => void; onQuote: (source: { file: string; quote: string }) => void }) {
+  const code = useRef<HTMLPreElement>(null);
   const { node } = data;
   const [excerpt, setExcerpt] = useState<SourceExcerpt | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -163,12 +149,19 @@ function Code({ data, onOpen }: { data: Inspection; onOpen: (path: string, line:
   if (!node.path || isFolder) return <p className="quiet">Select a file or something inside one to read its code.</p>;
   if (problem) return <p className="warning">{problem}</p>;
   if (!excerpt) return <p className="quiet">Loading…</p>;
+  const quote = () => {
+    const selection = getSelection();
+    const inside = code.current?.contains(selection?.anchorNode ?? null);
+    onQuote({ file: excerpt.path, quote: inside ? String(selection) : "" });
+  };
   const last = excerpt.first_line + excerpt.lines.length - 1;
   return (
     <>
       <div className="code-head"><span className="mono">{excerpt.path}</span><button onClick={() => onOpen(excerpt.path, node.line)}>Open in VS Code</button></div>
-      <pre className="code"><ol start={excerpt.first_line}>{excerpt.lines.map((l, i) => <li key={i} value={excerpt.first_line + i}>{l || " "}</li>)}</ol></pre>
+      <pre className="code" ref={code}><ol start={excerpt.first_line}>{excerpt.lines.map((l, i) => <li key={i} value={excerpt.first_line + i}>{l || " "}</li>)}</ol></pre>
       <p className="quiet">Lines {excerpt.first_line} to {last} of {excerpt.total_lines}</p>
+      {/* Pressing the button must not clear the selected lines. */}
+      <button className="write" disabled={locked} title="Select the lines that say it first" onMouseDown={(e) => e.preventDefault()} onClick={quote}>Quote the selection in a record</button>
     </>
   );
 }

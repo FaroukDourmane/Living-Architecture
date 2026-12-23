@@ -190,3 +190,39 @@ fn history_works_for_a_root_application_and_without_commits() {
     let (engine, _) = Engine::open(&root, &empty.path().join("data"), &empty.path().join("knowledge")).unwrap();
     assert!(engine.history("project").unwrap().is_empty());
 }
+
+#[test]
+fn a_record_is_saved_shown_and_deleted_without_touching_the_repository() {
+    let (dir, engine) = repository_of(&[("a.ts", "// A price is never\n// below zero.\nexport const a = 1;")]);
+    let root = dir.path().join("r");
+    let draft = serde_json::json!({
+        "id": "", "kind": "business_rule", "status": "confirmed", "title": "Price floor", "statement": "s",
+        "affects": ["file:a.ts"], "sources": [{ "file": "a.ts", "quote": "A price is never\n// below zero." }]
+    });
+    let id = engine.save_record(serde_json::from_value(draft).unwrap(), None).unwrap();
+
+    let shown = engine.inspect("file:a.ts").unwrap().records.remove(0);
+    assert_eq!((shown.id.as_str(), shown.sources[0].line), (id.as_str(), Some(1)));
+    let text = std::fs::read_to_string(dir.path().join("knowledge/r/records.json")).unwrap();
+    assert!(!text.contains("\"line\"") && !text.contains("broken_links"));
+    assert_eq!(git(&root, &["status", "--porcelain"]), "");
+
+    // An edit by hand is reported, and shown from then on.
+    std::fs::write(dir.path().join("knowledge/r/records.json"), text.replace("Price floor", "By hand")).unwrap();
+    assert!(engine.save_record(shown.clone(), Some(&shown)).is_err());
+    let shown = engine.inspect("file:a.ts").unwrap().records.remove(0);
+    assert_eq!(shown.title, "By hand");
+
+    engine.delete_record(&shown).unwrap();
+    assert!(engine.inspect("file:a.ts").unwrap().records.is_empty());
+}
+
+#[test]
+fn quotes_and_files_are_looked_up_only_among_listed_files() {
+    let (_dir, engine) = repository();
+    assert_eq!(engine.find_quote("app/src/price.ts", "return n * 2").unwrap(), Some(1));
+    assert_eq!(engine.find_quote("app/src/price.ts", "return n * 3").unwrap(), None);
+    assert!(engine.find_quote(".env", "KEY=1").is_err());
+    assert_eq!(engine.find_files("PRICE"), ["app/src/price.ts"]);
+    assert!(engine.find_files(".env").is_empty());
+}

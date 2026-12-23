@@ -185,3 +185,26 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .pulse { display: none; }
   .node, .edge { transition: none; }
 }
+
+.write { justify-self: start; margin-top: 6px; }
+.explorer .write { margin: 8px 6px 0; }
+.danger { border-color: var(--bad); color: var(--bad); }
+.actions p { width: 100%; }
+.right:has(.record-form) { width: 400px; }
+.record-form { display: grid; gap: 12px; padding: 14px; }
+.record-form h2 { font-size: 17px; }
+.record-form :is(label, fieldset, .finder, .source) { display: grid; gap: 4px; min-width: 0; }
+.record-form :is(label, legend) { color: var(--soft); font-size: 12px; font-weight: 600; }
+.record-form fieldset { margin: 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); gap: 8px; }
+.record-form legend { padding: 0 8px 0 0; }
+.record-form :is(input:not([type="radio"]), textarea, select) { width: 100%; font: inherit; font-size: 13px; font-weight: 400; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.record-form textarea { resize: vertical; }
+.record-form label.choice { display: flex; align-items: center; gap: 7px; font-weight: 400; font-size: 13px; color: var(--text); }
+.record-form .actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--panel); border-top: 1px solid var(--line); }
+.finder p:empty { display: none; }
+.record-form fieldset:focus { outline: none; }
+.source-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.source-head button { flex: none; padding: 1px 8px; font-size: 12px; }
+.found { max-height: 220px; overflow: auto; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 3px; }
+.found .row > .mono { margin: 0; padding: 0; max-width: none; text-align: left; }
+.record-form > *, .right { overflow-wrap: anywhere; }

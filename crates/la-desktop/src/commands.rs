@@ -2,7 +2,7 @@ use crate::session::Session;
 use la_engine::{Child, Impact, Inspection, Report, SearchHit, SourceExcerpt, Status};
 use la_git::Commit;
 use la_graph::{TraceStep, View, ViewOptions};
-use la_knowledge::Knowledge;
+use la_knowledge::{Knowledge, Record};
 use std::path::Path;
 use std::process::Command;
 use tauri::{AppHandle, State};
@@ -90,6 +90,27 @@ pub fn recent_commits(session: State<Session>) -> Answer<Vec<Commit>> {
 #[tauri::command(async)]
 pub fn source(session: State<Session>, path: String, line: Option<u32>, end_line: Option<u32>) -> Answer<SourceExcerpt> {
     said(session.engine()?.source(&path, line, end_line))
+}
+
+/// Writes to the project's knowledge folder, never to the repository.
+#[tauri::command(async)]
+pub fn save_record(session: State<Session>, record: Record, before: Option<Record>) -> Answer<String> {
+    said(session.engine()?.save_record(record, before.as_ref()))
+}
+
+#[tauri::command(async)]
+pub fn delete_record(session: State<Session>, before: Record) -> Answer<()> {
+    said(session.engine()?.delete_record(&before))
+}
+
+#[tauri::command(async)]
+pub fn find_quote(session: State<Session>, file: String, quote: String) -> Answer<Option<u32>> {
+    said(session.engine()?.find_quote(&file, &quote))
+}
+
+#[tauri::command(async)]
+pub fn find_files(session: State<Session>, query: String) -> Answer<Vec<String>> {
+    Ok(session.engine()?.find_files(&query))
 }
 
 /// Opens a repository file in VS Code. The path must be one Git lists.

@@ -4,6 +4,10 @@
 //! taken from; the quote is looked up again on every load, so a record whose source moved on
 //! is shown as outdated instead of being trusted.
 
+mod edit;
+
+pub use edit::{delete_record, save_record, Checks, EditError};
+
 use la_graph::{Certainty, EdgeKind, Graph};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
@@ -28,7 +32,7 @@ pub enum Status {
     Suggested,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     pub file: String,
     pub quote: String,
@@ -37,7 +41,7 @@ pub struct Source {
     pub line: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Record {
     pub id: String,
     pub kind: RecordKind,
@@ -147,14 +151,24 @@ fn read<T: for<'d> Deserialize<'d>>(path: &Path, problems: &mut Vec<String>) -> 
     })
 }
 
+/// A line of text without the mark that makes it a comment.
+fn unmarked(line: &str) -> &str {
+    let line = line.trim_start();
+    ["* ", "/// ", "//! ", "// "].iter().find_map(|mark| line.strip_prefix(mark)).unwrap_or(line)
+}
+
+/// A quote as one line, without the comment marks it was copied with.
+fn tidy_quote(quote: &str) -> String {
+    quote.lines().flat_map(|l| unmarked(l).split_whitespace()).collect::<Vec<_>>().join(" ")
+}
+
 /// Finds a quote even when the source wraps it over several lines.
-fn line_of(text: &str, quote: &str) -> Option<u32> {
+pub fn line_of(text: &str, quote: &str) -> Option<u32> {
+    let quote = tidy_quote(quote);
     let words: Vec<&str> = quote.split_whitespace().collect();
     let mut found: Vec<(&str, u32)> = Vec::new();
     for (i, l) in text.lines().enumerate() {
-        let l = l.trim_start();
-        let l = l.strip_prefix("* ").or_else(|| l.strip_prefix("// ")).unwrap_or(l);
-        found.extend(l.split_whitespace().map(|w| (w, i as u32 + 1)));
+        found.extend(unmarked(l).split_whitespace().map(|w| (w, i as u32 + 1)));
     }
     if words.is_empty() {
         return None;
@@ -232,5 +246,6 @@ mod tests {
         assert_eq!(line_of(text, "One run at a time (two pulls of one table would race on its cursor)"), Some(1));
         assert_eq!(line_of(text, "two pulls of one table"), Some(1));
         assert_eq!(line_of(text, "One run at a day"), None);
+        assert_eq!(line_of(text, "(two pulls of one table\n * would race on"), Some(1), "copied with its comment marks");
     }
 }

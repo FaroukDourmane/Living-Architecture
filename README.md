@@ -2,7 +2,7 @@
 
 A desktop program that reads a Git repository and draws how it is built. The map follows the code: save a file and the map changes within about a second. The repository is only read, never written to.
 
-It was built and measured against a private ERP monorepo of about 5,900 source files. Decisions, rules and flows of a project go in `knowledge/<project>`; [knowledge/README.md](knowledge/README.md) shows the format.
+It was built and measured against a private ERP monorepo of about 5,900 source files. Decisions and rules are written in the window and kept with the flows in `knowledge/<project>`, outside the repository; [knowledge/README.md](knowledge/README.md) shows the format.
 
 ## Run it
 

@@ -2,6 +2,7 @@
 
 mod impact;
 mod inspect;
+mod records;
 mod watch;
 
 pub use impact::{Affected, Impact};
@@ -26,6 +27,8 @@ pub enum EngineError {
     Git(#[from] la_git::GitError),
     #[error(transparent)]
     Store(#[from] la_store::StoreError),
+    #[error(transparent)]
+    Record(#[from] la_knowledge::EditError),
     #[error("could not watch the repository: {0}")]
     Watch(#[from] notify::Error),
     #[error("could not start the analysis workers: {0}")]
@@ -244,11 +247,15 @@ impl Engine {
         let changes = self.repo.changes()?;
         let graph = graph.unwrap_or_else(|| self.snapshot().graph.clone());
         let files: HashSet<String> = files.into_iter().collect();
-        let root = self.repo.root();
-        let knowledge = Knowledge::load(&self.knowledge_dir).checked(&graph, root, |p| files.contains(p) && size_of_file(&root.join(p)).is_some());
+        let knowledge = self.load_knowledge(&graph, &files);
         let next = Snapshot { graph, stats, knowledge, head, changes, files };
         *self.current.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(next);
         Ok(())
+    }
+
+    fn load_knowledge(&self, graph: &Graph, files: &HashSet<String>) -> Knowledge {
+        let root = self.repo.root();
+        Knowledge::load(&self.knowledge_dir).checked(graph, root, |p| files.contains(p) && size_of_file(&root.join(p)).is_some())
     }
 
     /// Reads the files that moved since last time.

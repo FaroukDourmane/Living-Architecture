@@ -141,10 +141,19 @@ impl Engine {
         hits.into_iter().take(MAX_HITS).map(|(_, h)| h).collect()
     }
 
-    /// Lines of a repository file. Only files Git lists can be read, so a crafted path
-    /// cannot reach outside the repository or into ignored files such as `.env`.
+    /// Lines of a repository file.
     pub fn source(&self, path: &str, line: Option<u32>, end_line: Option<u32>) -> Result<SourceExcerpt> {
-        let s = self.snapshot();
+        let text = self.listed_text(&self.snapshot(), path)?;
+        let first = line.unwrap_or(1).max(1);
+        let last = end_line.unwrap_or(u32::MAX).clamp(first, first.saturating_add(MAX_EXCERPT_LINES));
+        let all: Vec<&str> = text.lines().collect();
+        let lines = all.iter().skip(first as usize - 1).take((last - first + 1) as usize).map(|l| (*l).to_owned()).collect();
+        Ok(SourceExcerpt { path: path.to_owned(), first_line: first, lines, total_lines: all.len() })
+    }
+
+    /// The text of a repository file. Only files Git lists can be read, so a crafted path
+    /// cannot reach outside the repository or into ignored files such as `.env`.
+    pub(crate) fn listed_text(&self, s: &Snapshot, path: &str) -> Result<String> {
         if !s.files.contains(path) || crate::size_of_file(&self.repo().root().join(path)).is_none() {
             return Err(EngineError::UnknownFile(path.to_owned()));
         }
@@ -154,12 +163,7 @@ impl Engine {
         if !file.starts_with(self.repo().root().canonicalize().map_err(read)?) {
             return Err(EngineError::UnknownFile(path.to_owned()));
         }
-        let text = std::fs::read_to_string(file).map_err(read)?;
-        let first = line.unwrap_or(1).max(1);
-        let last = end_line.unwrap_or(u32::MAX).clamp(first, first.saturating_add(MAX_EXCERPT_LINES));
-        let all: Vec<&str> = text.lines().collect();
-        let lines = all.iter().skip(first as usize - 1).take((last - first + 1) as usize).map(|l| (*l).to_owned()).collect();
-        Ok(SourceExcerpt { path: path.to_owned(), first_line: first, lines, total_lines: all.len() })
+        std::fs::read_to_string(file).map_err(read)
     }
 }
 

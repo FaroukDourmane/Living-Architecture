@@ -11,9 +11,11 @@ interface Props {
   onGo: (id: string) => void;
   onFlow: (id: string) => void;
   onRecord: (id: string) => void;
+  /** `null` while a record is being written. */
+  onWrite: (() => void) | null;
 }
 
-export function Explorer({ name, version, knowledge, selected, onGo, onFlow, onRecord }: Props) {
+export function Explorer({ name, version, knowledge, selected, onGo, onFlow, onRecord, onWrite }: Props) {
   return (
     <div className="explorer">
       <section>
@@ -32,6 +34,7 @@ export function Explorer({ name, version, knowledge, selected, onGo, onFlow, onR
           <button key={r.id} className="row stacked" onClick={() => onRecord(r.id)}>{r.title}<span>{RECORD_LABEL[r.kind]}, {count(r.affects.length, "component")}</span></button>
         ))}
         {knowledge && !knowledge.records.length && <p className="quiet">Nothing is recorded for this project yet.</p>}
+        <button className="write" disabled={!onWrite} onClick={() => onWrite?.()}>Write a record</button>
       </section>
     </div>
   );

@@ -15,6 +15,8 @@ export interface Project {
   problem: string | null;
   setProblem: (problem: string | null) => void;
   pick: () => Promise<void>;
+  /** Asks the engine again, after a change made in this window. */
+  reload: () => Promise<void>;
 }
 
 /** The open repository, kept up to date with the folder on disk. */
@@ -47,10 +49,11 @@ export function useProject(): Project {
   }, [reload]);
 
   const pick = useCallback(async () => {
+    // From the start: a record begun while choosing would be lost with the old project.
+    setOpening(true);
     try {
       const path = await api.pickRepository();
       if (!path) return;
-      setOpening(true);
       await api.openRepository(path);
       setRefreshes([]);
       await reload();
@@ -61,5 +64,5 @@ export function useProject(): Project {
     }
   }, [reload]);
 
-  return { status, knowledge, version, refreshes, opening, problem, setProblem, pick };
+  return { status, knowledge, version, refreshes, opening, problem, setProblem, pick, reload };
 }

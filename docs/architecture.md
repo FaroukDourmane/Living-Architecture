@@ -16,7 +16,7 @@
 | `la-analysis` | Turns each file into facts, then links the facts of all files |
 | `la-graph` | The graph, the capped view of one place, and the call trace |
 | `la-store` | Keeps the facts of unchanged files in SQLite |
-| `la-knowledge` | Loads decisions, rules and flows and checks them against the code |
+| `la-knowledge` | Loads decisions, rules and flows, checks them against the code, and saves records |
 | `la-engine` | Joins the above: open, refresh, watch, inspect, search, impact |
 | `la-desktop` | The Tauri window and its commands |
 | `la-cli` | The same engine on the command line |
@@ -61,6 +61,8 @@ Knowledge files point at components by id, so ids come from paths and names, not
 `knowledge/<project>/records.json` holds decisions, policies, rules, invariants and constraints. Each one quotes its source. On every load the quote is searched in the repository again: if it is gone, the record shows "Source changed". `flows.json` holds written flows. For each step the program reports whether the component still exists and whether the code connects it to the step before.
 
 `status` separates what a person confirmed from what was only suggested. Records marked `confirmed` in the example were copied from the project's own documents and comments.
+
+Records can be edited in the window. The rules are enforced in `la-knowledge/src/edit.rs`, not in the form: a confirmed record needs a source and all its quotes must be found; a new link must point at a component that exists. The file is read again before each save, so an edit made by hand meanwhile is reported instead of lost, and a file that does not parse is left alone. Records are written beside the program, never in the opened repository, with one exception: when the program runs from its sources and opens its own repository, they land in its ignored `knowledge` folder. Saving publishes a new snapshot under the same lock as a refresh.
 
 ## Accuracy on the example, a private ERP monorepo
 

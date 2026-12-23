@@ -5,10 +5,14 @@ import { Canvas } from "./Canvas";
 import { marked } from "./diagram";
 import { Explorer } from "./Explorer";
 import { FlowBar, TraceBar } from "./FlowBar";
-import { Inspector, RecordCard } from "./Inspector";
+import { Inspector } from "./Inspector";
+import { RecordCard } from "./RecordCard";
+import { RecordForm } from "./RecordForm";
+import { blank } from "./records";
 import { Search } from "./Search";
 import type { SearchHit, Status, View } from "./types";
 import type { Project } from "./useProject";
+import { useRecords } from "./useRecords";
 import { HOME, useImpact, useScene } from "./useScene";
 import { plain } from "./words";
 
@@ -19,6 +23,13 @@ export function Workspace({ project, status }: { project: Project; status: Statu
   const fail = useCallback((e: unknown) => setProblem(e instanceof Error ? e.message : String(e)), [setProblem]);
   const { scene, show, flow, trace, player, setPlayer, ready, diagram, view } = useScene(knowledge, version, fail);
   const { impact, impactOf, setImpactOf } = useImpact(status.changes.length, version, fail);
+
+  const { form, setForm, tools } = useRecords(project, fail);
+  const saved = (id: string) => {
+    setForm(null);
+    setRecord(id);
+    void project.reload().catch(fail);
+  };
 
   const select = useCallback((id: string | null) => { setSelected(id); setRecord(null); }, []);
   const open = useCallback((id: string) => { show({ kind: "map", focus: id, keep: null }); select(id); }, [show, select]);
@@ -58,8 +69,8 @@ export function Workspace({ project, status }: { project: Project; status: Statu
 
   return (
     <div className="app">
-      <TopBar status={status} opening={project.opening} onPick={project.pick} onHit={pickHit} />
-      <aside className="left"><Explorer name={status.name} version={version} knowledge={knowledge} selected={selected} onGo={go} onFlow={showFlow} onRecord={setRecord} /></aside>
+      <TopBar status={status} opening={project.opening} writing={!!form} onPick={project.pick} onHit={pickHit} />
+      <aside className="left"><Explorer name={status.name} version={version} knowledge={knowledge} selected={selected} onGo={go} onFlow={showFlow} onRecord={setRecord} onWrite={form || project.opening ? null : () => setForm(blank(selected ? [selected] : []))} /></aside>
       <main>
         <div className="canvas-area">
           {diagram && (
@@ -79,11 +90,12 @@ export function Workspace({ project, status }: { project: Project; status: Statu
         {scene.kind === "trace" && <TraceBar {...bar} root={scene.root} steps={trace} onOpen={openFile} />}
         {!inFlow && <BottomPanel status={status} version={version} refreshes={project.refreshes} impact={impact} impactOf={impactOf} onGo={go} />}
       </main>
-      {(shownRecord || selected) && (
+      {(form || shownRecord || selected) && (
         <aside className="right">
-          {shownRecord ? <RecordCard record={shownRecord} onGo={go} onOpen={openFile} /> : selected && (
+          {form ? <RecordForm start={form} selected={selected} onSaved={saved} onRefused={() => void project.reload().catch(fail)} onClose={() => setForm(null)} /> : shownRecord ? <RecordCard key={shownRecord.id} record={shownRecord} tools={tools} onGo={go} onOpen={openFile} /> : selected && (
             <Inspector
               key={selected} id={selected} version={version} onGo={go} onFlow={showFlow} onError={setProblem}
+              tools={tools} onWrite={(source) => setForm(blank([selected], source))}
               onTrace={(root) => show({ kind: "trace", root })}
               onImpact={(id) => { setImpactOf(id); if (inFlow) void go(id); }}
             />
@@ -94,10 +106,10 @@ export function Workspace({ project, status }: { project: Project; status: Statu
   );
 }
 
-function TopBar({ status, opening, onPick, onHit }: { status: Status; opening: boolean; onPick: () => void; onHit: (hit: SearchHit) => void }) {
+function TopBar({ status, opening, writing, onPick, onHit }: { status: Status; opening: boolean; writing: boolean; onPick: () => void; onHit: (hit: SearchHit) => void }) {
   return (
     <header className="top">
-      <button className="project" disabled={opening} onClick={onPick} title={`${status.root}. Open another repository`}>{status.name}</button>
+      <button className="project" disabled={opening || writing} onClick={onPick} title={writing ? "Save or cancel the record first" : `${status.root}. Open another repository`}>{status.name}</button>
       <span className="branch-name">{status.head.branch ?? "no branch"}<small className="mono">{status.head.commit?.hash.slice(0, 8)}</small></span>
       <Search onPick={onHit} />
       <span className="sum">{plain(status.nodes)} components, {plain(status.edges)} connections{opening && ", reading…"}</span>

@@ -32,7 +32,7 @@ export function FlowBar({ flow, records, onRecord, ...shared }: Shared & { flow:
         {step.on_failure && <p><strong>If it fails: </strong>{step.on_failure}</p>}
         <div className="chips">
           {step.tables.map((t) => <button key={t} className="table-chip" onClick={() => onSelect(t)}>{shortId(t)}</button>)}
-          {step.records.map((id) => <button key={id} onClick={() => onRecord(id)}>{records.find((r) => r.id === id)?.title ?? id}</button>)}
+          {records.filter((r) => step.records.includes(r.id)).map((r) => <button key={r.id} onClick={() => onRecord(r.id)}>{r.title}</button>)}
         </div>
       </div>
     </Bar>

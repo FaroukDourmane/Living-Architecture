@@ -4,7 +4,7 @@
 | --- | --- |
 | 1. Explorer | Done: Git, incremental parsing, cache, live refresh, tree, search, source, history |
 | 2. Interactive architecture | Done: map with drill-down, details, call traces, animated flows. Missing: moving boxes by hand, saved layouts |
-| 3. Knowledge | Started: records and flows are shown, linked and checked. Missing: writing and confirming them in the window |
+| 3. Knowledge | Done for records: write, edit, confirm and delete them in the window; links and quotes are checked. Missing: editing flows in the window |
 | 4. AI assistant | Not started |
 | 5. Change impact | Started: uncommitted changes and "What if this changes?". Missing: comparing two commits or branches |
 | 6. Runtime | Not started. Nothing on the map comes from a running program |
@@ -21,4 +21,4 @@ Also missing: an installer. The program runs from this folder.
 
 ## Suggested next step
 
-Phase 3 in full: write, edit and confirm records in the window. The assistant of phase 4 needs a place to put suggestions that a person can accept or refuse.
+Phase 4: an assistant that reads the map and the records, and proposes new records as `suggested`. A person can already edit, confirm or delete such a suggestion in the window.

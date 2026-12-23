@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
-  Child, Commit, Impact, Inspection, Knowledge, Report, SearchHit, SourceExcerpt, Status, TraceStep, View,
+  Child, Commit, Impact, Inspection, Knowledge, KnowledgeRecord, Report, SearchHit, SourceExcerpt, Status, TraceStep, View,
 } from "./types";
 
 export const api = {
@@ -20,6 +20,10 @@ export const api = {
   recentCommits: () => invoke<Commit[]>("recent_commits"),
   source: (path: string, line: number | null, endLine: number | null) =>
     invoke<SourceExcerpt>("source", { path, line, endLine }),
+  saveRecord: (record: KnowledgeRecord, before: KnowledgeRecord | null) => invoke<string>("save_record", { record, before }),
+  deleteRecord: (before: KnowledgeRecord) => invoke<void>("delete_record", { before }),
+  findQuote: (file: string, quote: string) => invoke<number | null>("find_quote", { file, quote }),
+  findFiles: (query: string) => invoke<string[]>("find_files", { query }),
   openInEditor: (path: string, line: number | null) => invoke<void>("open_in_editor", { path, line }),
 };
 

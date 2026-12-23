@@ -1,5 +1,5 @@
-//! The desktop window: Tauri commands over the engine, and nothing else. Every command only
-//! reads the repository.
+//! The desktop window: Tauri commands over the engine, and nothing else. The repository is
+//! only read; records are written to the project's knowledge folder.
 #![windows_subsystem = "windows"]
 
 mod commands;
@@ -25,6 +25,10 @@ fn main() {
             commands::history,
             commands::recent_commits,
             commands::source,
+            commands::save_record,
+            commands::delete_record,
+            commands::find_quote,
+            commands::find_files,
             commands::open_in_editor,
         ])
         .run(tauri::generate_context!());

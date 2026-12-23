@@ -21,7 +21,8 @@ la-store = { path = "crates/la-store" }
 la-knowledge = { path = "crates/la-knowledge" }
 la-engine = { path = "crates/la-engine" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Keeps the order of the fields in files that people also edit by hand.
+serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 
 # Small build output: this machine is short on disk. Dependencies are optimized so that
